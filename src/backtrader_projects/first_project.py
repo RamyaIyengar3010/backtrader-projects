@@ -50,6 +50,27 @@ try:
     print("\nData structure:")
     stock_data.info()
 
+    data_feed = bt.feeds.PandasData(
+        dataname=stock_data,
+        datetime=None,
+        open='Open',
+        high='High',
+        low='Low',
+        close='Adj Close',
+        volume='Volume',
+        openinterest=None,
+    )
+
+    print(f"Backtrader data feed created: {type(data_feed)}")
+
+    # Verify data feed properties
+    # print(f"Data feed time range: {data_feed.fromdate} to {data_feed.todate}")
+    print(f"Total data points: {len(data_feed)}")
+
+    # Check for data completeness
+    if len(data_feed) == 0:
+        raise ValueError("Data feed is empty - check your data source")
+
 except Exception as err:
     print(f"Data retrieval failed: {err}")
     sys.exit(1)
