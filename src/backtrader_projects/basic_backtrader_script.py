@@ -14,12 +14,14 @@ import yfinance as yf
 class TestStrategy(bt.Strategy):
     params = (
         ('maperiod', 15),
+        ('printlog', False),
     )
 
-    def log(self, txt, dt=None):
+    def log(self, txt, dt=None, doprint=False):
         ''' Logging function fot this strategy'''
-        dt = dt or self.datas[0].datetime.date(0)
-        print('%s, %s' % (dt.isoformat(), txt))
+        if self.params.printlog or doprint:
+            dt = dt or self.datas[0].datetime.date(0)
+            print('%s, %s' % (dt.isoformat(), txt))
 
     def __init__(self):
         # Keep a reference to the "close" line in the data[0] dataseries
@@ -33,6 +35,15 @@ class TestStrategy(bt.Strategy):
         # Add a MovingAverageSimple indicator
         self.sma = bt.indicators.SimpleMovingAverage(
             self.datas[0], period=self.params.maperiod)
+
+        # Indicators for plotting show
+        bt.indicators.ExponentialMovingAverage(self.datas[0], period=25)
+        bt.indicators.WeightedMovingAverage(self.datas[0], period=25, subplot = True)
+        bt.indicators.StochasticSlow(self.datas[0])
+        bt.indicators.MACDHisto(self.datas[0])
+        rsi = bt.indicators.RSI(self.datas[0])
+        bt.indicators.SmoothedMovingAverage(rsi, period=10)
+        bt.indicators.ATR(self.datas[0], plot = False)
 
     def notify_order(self, order):
         if order.status in [order.Submitted, order.Accepted]:
@@ -100,6 +111,9 @@ class TestStrategy(bt.Strategy):
                 # Keep track of the created order to avoid a 2nd order
                 self.order = self.sell()
 
+    def stop(self):
+        self.log(f"(MA Period {self.params.maperiod}) Ending Value {self.broker.getvalue():.2f}", doprint=True)
+
 
 if __name__=='__main__':
     # Initialize data
@@ -107,8 +121,13 @@ if __name__=='__main__':
 
     cerebro = bt.Cerebro()  # Creates a broker instance in the background
 
+    strats = cerebro.optstrategy(
+        TestStrategy,
+        maperiod=range(10, 31)
+    )
+
     # Add a strategy
-    cerebro.addstrategy(TestStrategy)
+    # cerebro.addstrategy(TestStrategy)
 
     # print(f"Starting Portfolio Value: {cerebro.broker.getvalue()}") # The instance already has some cash to start with
     # Create a data feed
@@ -130,8 +149,13 @@ if __name__=='__main__':
 
     # Set a commision - 0.1%
     cerebro.broker.setcommission(commission=0.001)
-    print(f"Starting Portfolio Value: {cerebro.broker.getvalue()}") # The instance already has some cash to start with
+    # print(f"Starting Portfolio Value: {cerebro.broker.getvalue()}") # The instance already has some cash to start with
 
-    cerebro.run()
+    # Run over everything
+    cerebro.run(maxcpus=1)
 
-    print(f"Final Portfolio value {cerebro.broker.getvalue()}")
+    # Print final value
+    # print(f"Final Portfolio value {cerebro.broker.getvalue()}")
+
+    # Plot the result
+    # cerebro.plot()
